@@ -52,7 +52,7 @@ form .go{padding:10px 18px;font-size:16px}
 #ncchips{display:flex;flex-wrap:wrap;gap:6px}#ncchips button{font-size:13px;padding:6px 10px}
 #ncout{display:none;margin:0;max-height:260px;overflow:auto;background:#0a0820;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
 #ncbtns{display:none;gap:8px}#ncbtns button{flex:1}
-#ncframe{display:none;width:100%;height:440px;border:1px solid var(--line);border-radius:12px;background:#fff;flex:none}
+#ncframe{display:none;width:100%;height:520px;border:1px solid var(--line);border-radius:12px;background:#fff;flex:none}
 #menu{margin-left:0!important;padding:8px 12px;font-size:20px}
 #drawer{display:none;position:fixed;inset:0;z-index:50}#dback{position:absolute;inset:0;background:rgba(0,0,0,.55)}
 #dside{position:absolute;left:0;top:0;bottom:0;width:84%;max-width:340px;background:var(--panel);border-right:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
@@ -67,6 +67,12 @@ form .go{padding:10px 18px;font-size:16px}
 .m code{background:#0a0820;border-radius:6px;padding:1px 5px;font:13px ui-monospace,Menlo,monospace}
 .sug{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;margin:4px 0}.sug button{border-radius:16px;padding:8px 12px;font-size:14px}
 #uname,#ulen,#umod{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit}
+header{gap:10px;padding:10px 14px}#clear{white-space:nowrap;font-size:14px;padding:8px 10px}
+form{gap:6px;padding:10px}#mic,#spk,#cam{padding:8px 8px;font-size:16px}form .go{padding:10px 14px;font-size:16px}#q{min-width:0;flex:1}
+.act{flex-wrap:wrap;align-items:center;max-width:96%}.act button{white-space:nowrap}.act small{flex-basis:100%;color:var(--mute);font-size:12px}
+#nc>*,#tr>*{flex-shrink:0}
+#dside{overflow-y:auto}#dlist{flex:none;min-height:120px;max-height:40vh}
+#aj summary{padding:8px 2px;color:var(--text);cursor:pointer}#aj>*{margin-bottom:10px}#aj{display:block}
 </style>
 </head>
 <body>
@@ -82,7 +88,7 @@ form .go{padding:10px 18px;font-size:16px}
   <div id="setup">
     <div class="logo"></div>
     <h2>Soy DarkNova AI</h2>
-    <p>Creada por Saúl Arce. Cargando… La primera vez descargo mi modelo (unos 700 MB): usa Wi-Fi y no cierres la app. Después entro en pocos segundos.</p>
+    <p>Creada por Saúl Arce. Cargando… La primera vez descargo mi modelo (unos 400 a 700 MB): usa Wi-Fi y no cierres la app. Después entro en pocos segundos.</p>
     <button class="go" id="start" type="button">Reintentar</button>
     <div id="bar"><i></i></div>
     <div id="st"></div>
@@ -91,7 +97,7 @@ form .go{padding:10px 18px;font-size:16px}
 
 <div id="tr">
   <label for="trlang">Traducir a:</label>
-  <select id="trlang"><option>español</option><option>inglés</option><option>francés</option><option>alemán</option><option>italiano</option><option>portugués</option><option>catalán</option><option>árabe</option><option>chino</option><option>japonés</option></select>
+  <select id="trlang"><option>español</option><option selected>inglés</option><option>francés</option><option>alemán</option><option>italiano</option><option>portugués</option><option>catalán</option><option>árabe</option><option>chino</option><option>japonés</option></select>
   <textarea id="trin" placeholder="Escribe o pega el texto (detecto el idioma solo)"></textarea>
   <button class="go" id="trgo" type="button">Traducir</button>
   <div id="trout" aria-live="polite"></div>
@@ -109,7 +115,7 @@ form .go{padding:10px 18px;font-size:16px}
 <div id="note"></div>
 <form id="f">
   <button type="button" id="cam" aria-label="Enviar foto">📷</button><input type="file" id="file" accept="image/*" hidden><button type="button" id="mic" aria-label="Hablar con DarkNova">🎤</button><button type="button" id="spk" aria-label="Leer respuestas en voz alta">🔇</button>
-  <textarea id="q" rows="1" placeholder="Escribe a DarkNova AI…"></textarea>
+  <textarea id="q" rows="1" placeholder="Mensaje…"></textarea>
   <button class="go" id="send" type="submit">Enviar</button>
 </form>
 
@@ -119,11 +125,13 @@ form .go{padding:10px 18px;font-size:16px}
   <button class="go" id="dnew" type="button">+ Nuevo chat</button>
   <label id="onrow"><input type="checkbox" id="onl"><span>🌐 Modo online (más lista)</span></label>
   <small id="onnote">Usa un servicio de IA gratuito en internet. Tus mensajes se envían a ese servicio. Si lo apagas, todo se queda en tu móvil.</small>
-  <select id="umod"><option value="0">Modelo local: Grande (más lista, puede cerrar la app)</option><option value="1">Modelo local: Ligero (recomendado)</option><option value="2">Modelo local: Muy ligero (gasta menos)</option></select>
+  <div id="dlist"></div>
+  <details id="aj"><summary>⚙️ Ajustes</summary>
+  <select id="umod"><option value="0">Local: Grande (puede cerrar la app)</option><option value="1">Local: Ligero (recomendado)</option><option value="2">Local: Muy ligero</option></select>
   <small id="diag" style="color:var(--mute);font-size:12px;white-space:pre-wrap"></small>
   <input id="uname" placeholder="Tu nombre (opcional)" maxlength="30">
   <select id="ulen"><option value="b">Respuestas breves</option><option value="n">Respuestas normales</option><option value="d">Respuestas detalladas</option></select>
-  <div id="dlist"></div>
+  </details>
 </aside></div>
 <script type="module">
 const LIBS = ["https://esm.run/@mlc-ai/web-llm", "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm"];
@@ -157,7 +165,7 @@ let loadingEng = null;
 async function ensureEngine(cb) {
   if (engine) return engine;
   if (!navigator.gpu) throw fe("Sin conexión y este móvil no permite la IA local.");
-  if (!loadingEng) loadingEng = (async () => { genOn(); try { engine = await mk(cb || (() => {})); } finally { genOff(); loadingEng = null; } return engine; })();
+  if (!loadingEng) loadingEng = (async () => { genOn(); try { engine = await mk(cb || (() => {})); } catch (e) { noteErr(e); throw fe("No pude cargar la IA local (" + String((e && e.message) || e).slice(0, 50) + "). Comprueba tu conexión o activa el modo online en ☰."); } finally { genOff(); loadingEng = null; } return engine; })();
   return loadingEng;
 }
 let chats = [], curId = null;
@@ -166,6 +174,7 @@ const persist = () => { try { localStorage.setItem("dn-chats", JSON.stringify(ch
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const save = () => {
   if (!curId || !history.length) return;
+  loadChats();
   let c = chats.find(x => x.id === curId);
   if (!c) { c = { id: curId, title: "Chat nuevo", ts: Date.now(), msgs: [] }; chats.unshift(c); }
   c.msgs = history.slice(-60); c.ts = Date.now();
@@ -221,11 +230,15 @@ function showChat() {
 
 let tries = 0;
 const retryLater = () => { if (++tries <= 3) setTimeout(startApp, 5000); else st.textContent += " Cierra la app y ábrela otra vez."; };
-function failReload() {
+function failReload(el) {
+  const STOPMSG = "No consigo reiniciar la IA. Cierra la app del todo y ábrela otra vez; si sigue igual, activa el modo online en ☰.";
   try {
-    const now = Date.now(), n = JSON.parse(localStorage.getItem("dn-fails") || "[]").filter(x => now - x < 180000); n.push(now);
+    const now = Date.now();
+    const rl = JSON.parse(localStorage.getItem("dn-rl") || "[]").filter(x => now - x < 90000);
+    if (rl.length >= 3) { if (el) el.textContent = STOPMSG; flash(STOPMSG); return; }
+    rl.push(now); localStorage.setItem("dn-rl", JSON.stringify(rl));
+    const n = JSON.parse(localStorage.getItem("dn-fails") || "[]").filter(x => now - x < 180000); n.push(now);
     localStorage.setItem("dn-fails", JSON.stringify(n));
-    if (n.length > 3) { flash("No consigo reiniciar la IA. Cierra la app del todo y ábrela otra vez; si sigue igual, usa el modo online en ☰."); localStorage.setItem("dn-fails", "[]"); return; }
     if (n.length >= 3) { localStorage.setItem("dn-mi", String(Math.min(mi + 1, MODELS.length - 1))); localStorage.setItem("dn-down", "1"); localStorage.setItem("dn-fails", "[]"); }
   } catch (e) {}
   try { sessionStorage.setItem("dn-keep", "1"); } catch (e) {}
@@ -421,10 +434,11 @@ function md(el, text) {
   el.textContent = ""; el.dataset.raw = text;
   text.split(/```/).forEach((part, i) => {
     if (i % 2) { const pre = document.createElement("pre"); pre.className = "cb"; pre.textContent = part.replace(/^[a-z]*\n/i, "").trim(); el.appendChild(pre); }
-    else part.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(seg => {
+    else part.split(/(\*\*[^*]+\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|`[^`]+`)/).forEach(seg => {
       if (/^\*\*[^*]+\*\*$/.test(seg)) { const b = document.createElement("b"); b.textContent = seg.slice(2, -2); el.appendChild(b); }
+      else if (/^\*[^*\n]+\*$/.test(seg)) { const i2 = document.createElement("i"); i2.textContent = seg.slice(1, -1); el.appendChild(i2); }
       else if (/^`[^`]+`$/.test(seg)) { const c = document.createElement("code"); c.textContent = seg.slice(1, -1); el.appendChild(c); }
-      else if (seg) el.appendChild(document.createTextNode(seg));
+      else if (seg) el.appendChild(document.createTextNode(seg.replace(/^[-*] /gm, "• ")));
     });
   });
 }
@@ -442,7 +456,7 @@ function regen() {
   const u = history[n - 2].content.replace(/^📷 /, "");
   history.pop(); history.pop(); save(); renderChat(); q.value = u; f.requestSubmit();
 }
-const BASE = "body{margin:0;padding:12px;background:#0d0b24;color:#fff;font-family:-apple-system,sans-serif;text-align:center}button{font:inherit;border:0;border-radius:12px;background:#7c5cff;color:#fff;padding:12px 16px;margin:3px}.k{width:90px;height:90px;font-size:38px}#g{display:grid;grid-template-columns:repeat(3,90px);gap:6px;justify-content:center;margin:12px 0}#m{font-size:20px;margin:8px}input{font:inherit;font-size:22px;padding:10px;border-radius:12px;border:0;width:70%;text-align:center}";
+const BASE = "body{margin:0;padding:12px;background:#0d0b24;color:#fff;font-family:-apple-system,sans-serif;text-align:center}button{font:inherit;border:0;border-radius:12px;background:#7c5cff;color:#fff;padding:12px 16px;margin:3px}.k{width:78px;height:78px;font-size:34px}#g{display:grid;grid-template-columns:repeat(3,78px);gap:6px;justify-content:center;margin:12px 0}#m{font-size:20px;margin:8px}input{font:inherit;font-size:22px;padding:10px;border-radius:12px;border:0;width:70%;text-align:center}";
 const page = (css, body, js) => "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + BASE + css + "</style></head><body>" + body + "<script>" + js + "<\/script></body></html>";
 const TPL = {
   snake: () => page("canvas{background:#171438;border-radius:12px;touch-action:none}button{width:64px;height:54px;font-size:22px}", `<div id="m">Puntos: 0</div><canvas id="c" width="300" height="300"></canvas><div><button onclick="d(0,-1)">▲</button></div><div><button onclick="d(-1,0)">◀</button><button onclick="d(0,1)">▼</button><button onclick="d(1,0)">▶</button></div>`, `
@@ -481,7 +495,7 @@ r();`),
   calc: () => page("#g{grid-template-columns:repeat(4,70px)}.k{width:70px;height:60px;font-size:24px}", `<h2>Calculadora</h2><input id="d" readonly><div id="g"></div>`, `
 var d=document.getElementById('d'),g=document.getElementById('g');
 '7 8 9 / 4 5 6 * 1 2 3 - 0 . = +'.split(' ').forEach(function(k){var e=document.createElement('button');e.className='k';e.textContent=k;e.onclick=function(){press(k)};g.appendChild(e)});
-var cl=document.createElement('button');cl.className='k';cl.textContent='C';cl.onclick=function(){d.value=''};g.appendChild(cl);
+var cl=document.createElement('button');cl.className='k';cl.style.gridColumn='1 / -1';cl.style.width='auto';cl.textContent='C';cl.onclick=function(){d.value=''};g.appendChild(cl);
 function press(k){if(k=='='){try{var s=d.value.split('').filter(function(ch){return '0123456789+-*/.()'.indexOf(ch)>-1}).join('');d.value=s?String(Function('return ('+s+')')()):''}catch(e){d.value='Error'}}else{d.value+=k}}`),
   guess: () => page("", `<h2>Adivina el número</h2><div id="m"></div><input id="v" type="number" placeholder="1 a 100"><div><button onclick="go()">Probar</button><button onclick="r()">Nuevo juego</button></div>`, `
 var n,i;
@@ -515,8 +529,9 @@ function closeCode(c) {
 const GUARD = '<script>window.onerror=function(m,s,l){var p=document.createElement("pre");p.style.cssText="color:#c00;font:12px monospace;white-space:pre-wrap;padding:8px";p.textContent="Error en el código: "+m+" (línea "+l+")";(document.body||document.documentElement).appendChild(p);parent.postMessage({dnErr:m+" (línea "+l+")"},"*")};setTimeout(function(){var b=document.body;if(!b||(!b.innerText.trim()&&!b.querySelector("canvas,button,input,svg,img,select,textarea,div")))parent.postMessage({dnErr:"La página sale en blanco: no dibuja nada"},"*")},1500)<\/script>';
 $("ncrun").onclick = () => { const fr = $("ncframe"); fr.style.display = "block"; fr.srcdoc = GUARD + closeCode(ncCode); fr.scrollIntoView({ behavior: "smooth" }); };
 let ncTries = 9, ncPrompt = "";
-async function autoFix(err) {
-  if (!ONL() || ncTries >= 2 || busy || !ncCode) return;
+async function autoFix(err, wait) {
+  if (!ONL() || ncTries >= 2 || !ncCode) return;
+  if (busy) { if ((wait || 0) < 8) setTimeout(() => autoFix(err, (wait || 0) + 1), 700); return; }
   ncTries++; busy = true; const o = $("ncout"); o.textContent = "🛠️ Encontré un fallo (" + err.slice(0, 80) + "). Lo arreglo automáticamente…";
   try {
     const fixed = await onlineChat([{ role: "system", content: CODE_SYS.replace("máximo 50 líneas", "máximo 200 líneas") }, { role: "user", content: ncPrompt }, { role: "assistant", content: "```html\n" + ncCode + "\n```" }, { role: "user", content: "Ese código falla con este error: " + err + ". Devuelve el archivo HTML completo corregido, que funcione sin errores." }], 3500, ["openai"]);
@@ -543,7 +558,7 @@ $("ncgo").onclick = async () => {
   let acc = "", cut = false;
   const go = async () => {
     acc = ""; cut = false;
-    if (ONL()) { try { o.textContent = "Creando código online…"; acc = await onlineChat([{ role: "system", content: CODE_SYS.replace("máximo 50 líneas", "máximo 200 líneas") }, { role: "user", content: t }], 3500, ["openai"]); o.textContent = acc; return; } catch (eo) { if (stopped) return; throw fe("El servicio online no respondió. Inténtalo otra vez, o desactiva el modo online en ☰."); o.textContent = "El modo online falló. Uso el modo local…"; } }
+    if (ONL()) { try { o.textContent = "Creando código online…"; acc = await onlineChat([{ role: "system", content: CODE_SYS.replace("máximo 50 líneas", "máximo 200 líneas") }, { role: "user", content: t }], 3500, ["openai"]); o.textContent = acc; return; } catch (eo) { if (stopped) return; throw fe("El servicio online no respondió. Espera unos segundos y vuelve a intentarlo."); o.textContent = "El modo online falló. Uso el modo local…"; } }
     await ensureEngine(p => { o.textContent = "Cargando la IA local… " + Math.round(p.progress * 100) + "%"; });
     const r = await engine.chat.completions.create({ messages: [{ role: "system", content: CODE_SYS }, { role: "user", content: t }], stream: true, temperature: 0.2, max_tokens: 900, frequency_penalty: 0.5, stop: ["</html>"] });
     for await (const ch of r) {
@@ -563,7 +578,7 @@ $("ncgo").onclick = async () => {
       $("ncbtns").style.display = "flex"; $("ncrun").click();
     }
   } catch (e2) {
-    if (isGpuErr(e2)) { o.textContent = "El iPhone pausó la IA. Reiniciando la app…"; failReload(); }
+    if (isGpuErr(e2)) { o.textContent = "El iPhone pausó la IA. Reiniciando la app…"; failReload(o); }
     else { o.textContent = e2 && e2.friendly ? e2.message : "No he podido crear eso. Prueba con algo más corto o más sencillo."; }
   }
   busy = false; ncRun = false; genOff(); $("ncgo").textContent = "Crear código";
@@ -574,7 +589,7 @@ $("trgo").onclick = async () => {
   busy = true; trRun = true; stopped = false; genOn(); $("trgo").textContent = "■ Cancelar"; const o = $("trout"); o.textContent = "…";
   const sysT = "Eres un traductor profesional. Traduce el texto del usuario a " + $("trlang").value + ". Responde SOLO con la traducción, sin explicaciones, sin comillas y sin añadir nada.";
   const go = async () => {
-    if (ONL()) { try { o.textContent = await onlineChat([{ role: "system", content: sysT }, { role: "user", content: t }], 700, ["openai"]); return; } catch (eo) { if (stopped) return; throw fe("El servicio online no respondió. Inténtalo otra vez, o desactiva el modo online en ☰."); } }
+    if (ONL()) { try { o.textContent = await onlineChat([{ role: "system", content: sysT }, { role: "user", content: t }], 700, ["openai"]); return; } catch (eo) { if (stopped) return; throw fe("El servicio online no respondió. Espera unos segundos y vuelve a intentarlo."); } }
     await ensureEngine(p => { o.textContent = "Cargando la IA local… " + Math.round(p.progress * 100) + "%"; });
     const r = await engine.chat.completions.create({ messages: [{ role: "system", content: sysT }, { role: "user", content: t }], stream: true, temperature: 0.1, max_tokens: 700 });
     let acc = ""; for await (const ch of r) { acc += ch.choices[0]?.delta?.content || ""; o.textContent = acc; }
@@ -582,7 +597,7 @@ $("trgo").onclick = async () => {
   try { try { await go(); } catch (e1) { if (!isGpuErr(e1)) throw e1; o.textContent = "Reiniciando el motor…"; try { await engine.unload(); } catch (e) {} engine = await mk(() => {}); await go(); }
     if (stopped) o.textContent += (o.textContent === "…" ? "" : "\n") + "⏹ Cancelado.";
   } catch (e2) {
-    if (isGpuErr(e2)) { o.textContent = "El iPhone pausó la IA. Reiniciando la app…"; failReload(); }
+    if (isGpuErr(e2)) { o.textContent = "El iPhone pausó la IA. Reiniciando la app…"; failReload(o); }
     else { o.textContent = e2 && e2.friendly ? e2.message : "No pude traducir eso. Inténtalo con un texto más corto."; }
   }
   busy = false; trRun = false; genOff(); $("trgo").textContent = "Traducir";
@@ -615,7 +630,7 @@ async function lookup(t, status) {
   lastSrc = [];
   const n = norm(t);
   if (!navigator.onLine || t.length < 12) return "";
-  if (/traduc|como se dice|how do you say/.test(n)) return "";
+  if (/traduc|como se dice|how do you say|\bque (hora|dia|fecha)\b|\bhora es\b|\bdia es hoy\b/.test(n)) return "";
   if (!/\?|^(que|quien|quienes|cual|cuales|cuando|donde|como|cuanto|cuanta|cuantos|por que)\b|\b(busca|buscame|dime|explica|explicame|informacion|significa|definicion|clima|tiempo en|temperatura|noticias)\b/.test(n)) return "";
   const q = topicOf(t); if (q.length < 4) return "";
   if (status) status("🔎 Buscando información…");
@@ -634,6 +649,8 @@ async function submitChat(e) {
   busy = true; stopped = false; usedOnline = false; genOn(); $("send").textContent = "■ Parar"; q.value = ""; const pic = img; img = null; note.style.display = "none";
   const shown = t || "Mira esta foto";
   add(shown, "u", pic);
+  chat.querySelectorAll(".sug").forEach(x => x.remove());
+  q.style.height = "";
   if (memCheck(shown)) flash("🧠 Lo recordaré.");
   if (/^(olvida|borra)\s+(todo|todo lo (que has )?aprendido|lo que (has )?aprendido)/.test(norm(shown))) { putL([]); putM([]); flash("🧠 Lo he olvidado todo."); }
   let corrNow = false, corrHint = CORRHINT;
@@ -648,8 +665,8 @@ async function submitChat(e) {
     corrNow = true; pendingFix = pqText; corrHint = CORRHINT2;
   } else if (lastA && pqText && CORR.test(norm(shown))) {
     corrNow = true;
-    const body = shown.replace(/^no[,.!]\s*/i, "");
-    if (body.split(/\s+/).length > 3) { learn(pqText, body); flash("🧠 Aprendido."); } else { pendingFix = pqText; corrHint = CORRHINT2; }
+    const body = shown.replace(/^(no[,.!]?\s*|te equivocas[,.!]?\s*|est[aá]s equivocad[oa][,.!]?\s*|en realidad[,.!]?\s*|la respuesta correcta es\s*|es incorrecto[,.!]?\s*|se dice\s*|se escribe\s*)/i, "").trim();
+    if (body.length >= 3) { learn(pqText, body); flash("🧠 Aprendido."); } else { pendingFix = pqText; corrHint = CORRHINT2; }
   }
   history.push({ role: "user", content: (pic ? "📷 " : "") + shown }); save();
   const out = add("…", "a"); let acc = "";
@@ -662,11 +679,11 @@ async function submitChat(e) {
     let used = 0; const keep = [];
     for (let i = msgs.length - 1; i >= 0; i--) { used += String(msgs[i].content).length; if (used > (ONL() ? 2600 : 1400) && keep.length) break; keep.unshift(msgs[i]); }
     msgs = keep;
+    if (pic) msgs[msgs.length - 1] = { role: "user", content: [{ type: "text", text: t || "Describe esta foto." }, { type: "image_url", image_url: { url: pic } }] };
     if (ONL() && !lite) {
       try { acc = await onlineChat([{ role: "system", content: SYSTEM + sysExtra() + lessonsText(shown) + (corrNow ? corrHint : "") + (ctx ? CTXH + ctx.slice(0, 1800) : "") }, ...msgs], 700, undefined, a => { out.textContent = "⏳ El servicio online está ocupado, reintentando (" + a + "/3)…"; }); md(out, acc); return; }
       catch (eo) { if (stopped) { acc = acc || "⏹ Detenido."; md(out, acc); return; } throw fe("El servicio online no respondió (" + String((eo && eo.message) || eo).slice(0, 50) + "). Espera unos segundos y vuelve a intentarlo."); out.textContent = "El modo online falló. Uso el modo local…"; }
     }
-    if (pic) msgs[msgs.length - 1] = { role: "user", content: [{ type: "text", text: t || "Describe esta foto." }, { type: "image_url", image_url: { url: pic } }] };
     if (pic && cur !== VISION) throw fe("Sin conexión no puedo ver fotos con la IA local sin bajar el modelo grande (4 GB). Activa el modo online o inténtalo con conexión.");
     await ensureEngine(p => { out.textContent = "Cargando la IA local… " + Math.round(p.progress * 100) + "%"; });
     const s = await engine.chat.completions.create({ messages: [{ role: "system", content: SYSTEM + sysExtra() + lessonsText(shown) + (corrNow ? corrHint : "") + (ctx && !lite ? CTXH + ctx.slice(0, 700) : "") }, ...msgs], stream: true, temperature: 0.3, max_tokens: 400, frequency_penalty: 0.4, presence_penalty: 0.1 });
@@ -692,8 +709,8 @@ async function submitChat(e) {
     if (lastSrc.length && out.nextSibling) { const sp = document.createElement("small"); sp.textContent = "🔎 " + lastSrc.join(" · "); out.nextSibling.appendChild(sp); }
     if (speak) say(acc);
   } catch (err) {
-    if (isGpu(err)) { out.textContent = "El iPhone pausó la IA. Reiniciando la app, tu mensaje te espera…"; failReload(); }
-    else { const M = err && err.friendly ? err.message : SORRY; out.textContent = M; history.push({ role: "assistant", content: M }); save(); }
+    if (isGpu(err)) { out.textContent = "El iPhone pausó la IA. Reiniciando la app, tu mensaje te espera…"; failReload(out); }
+    else { const M = err && err.friendly ? err.message : SORRY; md(out, M); history.push({ role: "assistant", content: M }); save(); }
   }
   busy = false; genOff(); $("send").textContent = "Enviar";
 }
@@ -703,6 +720,7 @@ const drawer = $("drawer");
 const closeDrawer = () => { drawer.style.display = "none"; };
 function fmt(ts) { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("es", { day: "numeric", month: "short" }); }
 function drawList() {
+  loadChats();
   const k = $("dsearch").value.trim().toLowerCase(), box = $("dlist"); box.innerHTML = "";
   const list = chats.filter(c => !k || c.title.toLowerCase().includes(k) || c.msgs.some(m => m.content.toLowerCase().includes(k))).sort((a, b) => b.ts - a.ts);
   if (!list.length) { box.textContent = k ? "No hay chats con eso." : "Aún no tienes chats guardados."; return; }
@@ -717,7 +735,7 @@ function drawList() {
   });
 }
 function openChat(id) {
-  if (busy) return; save();
+  if (busy) return; save(); loadChats();
   const c = chats.find(x => x.id === id); if (!c) return;
   curId = id; history = c.msgs.slice(); persist(); renderChat(); showTab("c"); closeDrawer(); q.value = "";
 }
@@ -761,11 +779,15 @@ document.addEventListener("visibilitychange", () => {
       .catch(e => { busy = false; if (isGpuErr(e)) { try { sessionStorage.setItem("dn-keep", "1"); } catch (x) {} location.reload(); } });
   }
 });
+const fit = () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 140) + "px"; };
+q.addEventListener("input", fit);
+f.addEventListener("submit", () => setTimeout(fit, 0));
 q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } });
 window.addEventListener("unhandledrejection", e => { if (document.getElementById("setup")) st.textContent = "Error: " + String((e.reason && e.reason.message) || e.reason).slice(0, 140); });
 $("start").style.display = "none"; startApp();
 setTimeout(() => { if (document.getElementById("setup")) st.textContent += " (Tarda más de lo normal. Si no avanza, cierra la app y ábrela otra vez.)"; }, 25000);
 window.addEventListener("error", e => noteErr(e.error || e.message));
+q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 140) + "px"; });
 </script>
 </body>
 </html>
