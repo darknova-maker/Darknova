@@ -127,13 +127,17 @@ form{gap:6px;padding:10px}#mic,#spk,#cam{padding:8px 8px;font-size:16px}form .go
   <small id="onnote">Usa un servicio de IA gratuito en internet. Tus mensajes se envían a ese servicio. Si lo apagas, todo se queda en tu móvil.</small>
   <div id="dlist"></div>
   <details id="aj"><summary>⚙️ Ajustes</summary>
-  <select id="umod"><option value="0">Local: Grande (puede cerrar la app)</option><option value="1">Local: Ligero (recomendado)</option><option value="2">Local: Muy ligero</option></select>
+  <select id="umod"><option value="0">Local: Grande (puede cerrar la app)</option><option value="1">Local: Ligero (recomendado)</option><option value="2">Local: Muy ligero</option><option value="3">Sin modelo local (solo online)</option></select>
   <small id="diag" style="color:var(--mute);font-size:12px;white-space:pre-wrap"></small>
   <input id="uname" placeholder="Tu nombre (opcional)" maxlength="30">
   <select id="ulen"><option value="b">Respuestas breves</option><option value="n">Respuestas normales</option><option value="d">Respuestas detalladas</option></select>
   </details>
+  <small id="ver" style="color:var(--mute);font-size:11px"></small>
 </aside></div>
 <script type="module">
+const VERSION = "2026-11-27.2";
+const FG0 = (() => { try { return Number(localStorage.getItem("dn-fg") || 0); } catch (e) { return 0; } })();
+const CRASHED = FG0 > 0 && Date.now() - FG0 < 120000;
 const LIBS = ["https://esm.run/@mlc-ai/web-llm", "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm"];
 async function loadLib() {
   let last;
@@ -146,9 +150,18 @@ let mi = 0;
 try {
   mi = Number(localStorage.getItem("dn-mi") || 1);
   if (localStorage.getItem("dn-v") !== "3") { mi = Math.max(mi, 1); localStorage.setItem("dn-mi", String(mi)); localStorage.setItem("dn-v", "3"); }
-  if (localStorage.getItem("dn-gen") === "1") { mi = Math.min(mi + 1, MODELS.length - 1); localStorage.setItem("dn-mi", String(mi)); localStorage.setItem("dn-down", "1"); localStorage.removeItem("dn-gen"); }
+  if (localStorage.getItem("dn-gen") === "1") {
+    if (mi >= MODELS.length - 1) { localStorage.setItem("dn-nolocal", "1"); localStorage.setItem("dn-online", "1"); localStorage.setItem("dn-down", "2"); }
+    else { localStorage.setItem("dn-down", "1"); }
+    mi = Math.min(mi + 1, MODELS.length - 1); localStorage.setItem("dn-mi", String(mi)); localStorage.removeItem("dn-gen");
+  }
 } catch (e) {}
 const MODEL = MODELS[Math.min(mi, MODELS.length - 1)];
+let nolocal = false; try { nolocal = localStorage.getItem("dn-nolocal") === "1"; } catch (e) {}
+const beat = () => { try { localStorage.setItem("dn-fg", document.hidden ? "0" : String(Date.now())); } catch (e) {} };
+setInterval(beat, 3000); beat();
+document.addEventListener("visibilitychange", beat);
+window.addEventListener("pagehide", () => { try { localStorage.setItem("dn-fg", "0"); } catch (e) {} });
 const GPUERR = /dispos|device (was )?lost|compatible GPU|GPUDevice|requestAdapter|no adapter/i;
 const fe = m => Object.assign(new Error(m), { friendly: true });
 function noteErr(e) { try { localStorage.setItem("dn-lasterr", new Date().toLocaleTimeString("es") + " · " + String((e && e.message) || e).slice(0, 140)); } catch (x) {} }
@@ -164,6 +177,7 @@ const mk = async cb => { if (!webllm) webllm = await loadLib(); return webllm.Cr
 let loadingEng = null;
 async function ensureEngine(cb) {
   if (engine) return engine;
+  if (nolocal) throw fe("La IA local está desactivada en este móvil porque hacía que se cerrara la app. Conéctate a internet y usa el modo online.");
   if (!navigator.gpu) throw fe("Sin conexión y este móvil no permite la IA local.");
   if (!loadingEng) loadingEng = (async () => { genOn(); try { engine = await mk(cb || (() => {})); } catch (e) { noteErr(e); throw fe("No pude cargar la IA local (" + String((e && e.message) || e).slice(0, 50) + "). Comprueba tu conexión o activa el modo online en ☰."); } finally { genOff(); loadingEng = null; } return engine; })();
   return loadingEng;
@@ -216,6 +230,7 @@ function showChat() {
   loadChats();
   if (!chats.length) { try { const old = JSON.parse(localStorage.getItem("dn-history") || "[]"); if (old.length) chats.push({ id: newId(), title: "Chat anterior", ts: Date.now(), msgs: old }); } catch (e) {} }
   let keep = false; try { keep = sessionStorage.getItem("dn-keep") === "1"; sessionStorage.removeItem("dn-keep"); } catch (e) {}
+  const recovered = CRASHED && !keep; if (CRASHED) keep = true;
   let cid = ""; try { cid = localStorage.getItem("dn-cur") || ""; } catch (e) {}
   const c = keep ? chats.find(x => x.id === cid) : null;
   if (c) { curId = c.id; history = c.msgs.slice(); } else { curId = newId(); history = []; }
@@ -223,7 +238,8 @@ function showChat() {
   if (keep && history.length && history[history.length - 1].role === "user") { const l = history.pop(); save(); q.value = l.content.replace(/^📷 /, ""); }
   try { localStorage.removeItem("dn-draft"); } catch (e) {}
   renderChat();
-  try { if (localStorage.getItem("dn-down") === "1") { localStorage.removeItem("dn-down"); setTimeout(() => flash("Tu móvil no aguantó el modelo grande, así que uso uno más ligero (menos listo). Activa el modo online en ☰ para mejores respuestas."), 900); } } catch (e) {}
+  if (recovered && history.length) setTimeout(() => flash("La app se cerró sola. He recuperado tu chat."), 900);
+  try { const dd = localStorage.getItem("dn-down"); if (dd) { localStorage.removeItem("dn-down"); setTimeout(() => flash(dd === "2" ? "Tu móvil no aguanta la IA local (la app se cerraba), así que uso solo el modo online." : "Tu móvil no aguantó el modelo grande, así que uso uno más ligero (menos listo). Activa el modo online en ☰ para mejores respuestas."), 900); } } catch (e) {}
   let pref = null; try { pref = localStorage.getItem("dn-online"); } catch (e) {}
   if (pref === null) setTimeout(() => { setOnline(confirm("¿Activar el modo online?\n\nDarkNova será mucho más lista porque usa un servicio de IA gratuito en internet, pero tus mensajes se envían a ese servicio. Si cancelas, todo se queda en tu móvil.\n\nPuedes cambiarlo en ☰.")); }, 600);
 }
@@ -239,7 +255,7 @@ function failReload(el) {
     rl.push(now); localStorage.setItem("dn-rl", JSON.stringify(rl));
     const n = JSON.parse(localStorage.getItem("dn-fails") || "[]").filter(x => now - x < 180000); n.push(now);
     localStorage.setItem("dn-fails", JSON.stringify(n));
-    if (n.length >= 3) { localStorage.setItem("dn-mi", String(Math.min(mi + 1, MODELS.length - 1))); localStorage.setItem("dn-down", "1"); localStorage.setItem("dn-fails", "[]"); }
+    if (n.length >= 3) { if (mi >= MODELS.length - 1) { localStorage.setItem("dn-nolocal", "1"); localStorage.setItem("dn-online", "1"); localStorage.setItem("dn-down", "2"); } else { localStorage.setItem("dn-down", "1"); } localStorage.setItem("dn-mi", String(Math.min(mi + 1, MODELS.length - 1))); localStorage.setItem("dn-fails", "[]"); }
   } catch (e) {}
   try { sessionStorage.setItem("dn-keep", "1"); } catch (e) {}
   setTimeout(() => location.reload(), 1500);
@@ -252,7 +268,7 @@ const startApp = async () => {
     return;
   }
   try { if (localStorage.getItem("dn-online") === null) setOnline(confirm("¿Activar el modo online?\n\nDarkNova será mucho más lista y rápida porque usa un servicio de IA gratuito en internet y no gasta la memoria de tu móvil, pero tus mensajes se envían a ese servicio. Si cancelas, todo se queda en tu móvil.\n\nPuedes cambiarlo en ☰.")); } catch (e) {}
-  if (online && navigator.onLine) { try { localStorage.setItem("dn-ready", "1"); } catch (e) {} genOff(); showChat(); return; }
+  if (nolocal || (online && navigator.onLine)) { try { localStorage.setItem("dn-ready", "1"); } catch (e) {} genOff(); showChat(); return; }
   if (!navigator.gpu) {
     st.textContent = "Tu iPhone necesita iOS 26 o superior (Safari con WebGPU). Activa WebGPU en Ajustes > Apps > Safari > Avanzado > Funciones.";
     return;
@@ -527,7 +543,10 @@ function closeCode(c) {
   return o;
 }
 const GUARD = '<script>window.onerror=function(m,s,l){var p=document.createElement("pre");p.style.cssText="color:#c00;font:12px monospace;white-space:pre-wrap;padding:8px";p.textContent="Error en el código: "+m+" (línea "+l+")";(document.body||document.documentElement).appendChild(p);parent.postMessage({dnErr:m+" (línea "+l+")"},"*")};setTimeout(function(){var b=document.body;if(!b||(!b.innerText.trim()&&!b.querySelector("canvas,button,input,svg,img,select,textarea,div")))parent.postMessage({dnErr:"La página sale en blanco: no dibuja nada"},"*")},1500)<\/script>';
-$("ncrun").onclick = () => { const fr = $("ncframe"); fr.style.display = "block"; fr.srcdoc = GUARD + closeCode(ncCode); fr.scrollIntoView({ behavior: "smooth" }); };
+const riskyLoop = c => /while\s*\(\s*(true|1)\s*\)|for\s*\(\s*;\s*;\s*\)/.test(c) && !/await |break|requestAnimationFrame/.test(c);
+$("ncrun").onclick = () => {
+  if (riskyLoop(ncCode)) { $("ncout").textContent = "⚠️ Este código tiene un bucle infinito que congelaría el móvil, así que no lo ejecuto."; $("ncframe").style.display = "none"; if (ONL()) setTimeout(() => autoFix("El código tiene un bucle infinito que congela la página"), 400); return; }
+  const fr = $("ncframe"); fr.style.display = "block"; fr.srcdoc = GUARD + closeCode(ncCode); fr.scrollIntoView({ behavior: "smooth" }); };
 let ncTries = 9, ncPrompt = "";
 async function autoFix(err, wait) {
   if (!ONL() || ncTries >= 2 || !ncCode) return;
@@ -746,18 +765,19 @@ function newChat() {
 }
 $("menu").onclick = () => {
   let le = ""; try { le = localStorage.getItem("dn-lasterr") || ""; } catch (e) {}
-  $("diag").textContent = "Modelo local en uso: " + MODEL.replace(/-MLC$/, "") + (le ? "\nÚltimo fallo de la IA: " + le : "");
+  $("diag").textContent = "Versión " + VERSION + (CRASHED ? " · la sesión anterior se cerró sola" : "") + "\nModelo local: " + (nolocal ? "desactivado en este móvil" : MODEL.replace(/-MLC$/, "")) + (le ? "\nÚltimo fallo de la IA: " + le : "");
   save(); drawer.style.display = "block"; $("dsearch").value = ""; drawList(); };
 $("dclose").onclick = closeDrawer; $("dback").onclick = closeDrawer;
 $("onl").onchange = () => {
   if ($("onl").checked && !confirm("El modo online hace a DarkNova mucho más lista, pero tus mensajes se envían a un servicio de IA gratuito en internet. ¿Activarlo?")) { $("onl").checked = false; return; }
+  if (!$("onl").checked && nolocal) { alert("La IA local está desactivada en este móvil porque hacía que se cerrara la app. Puedes volver a probarla en ⚙️ Ajustes, Modelo local."); $("onl").checked = true; return; }
   if (!$("onl").checked && !confirm("El modo local usa mucha memoria y en algunos iPhones cierra la app. ¿Seguro que quieres desactivar el modo online?")) { $("onl").checked = true; return; }
   setOnline($("onl").checked);
 };
-paintSub();
-$("umod").value = String(Math.min(mi, MODELS.length - 1));
+paintSub(); $("ver").textContent = "DarkNova AI · versión " + VERSION;
+$("umod").value = nolocal ? "3" : String(Math.min(mi, MODELS.length - 1));
 $("umod").onchange = () => {
-  try { localStorage.setItem("dn-mi", $("umod").value); sessionStorage.setItem("dn-keep", "1"); } catch (e) {}
+  try { const v = $("umod").value; if (v === "3") { localStorage.setItem("dn-nolocal", "1"); localStorage.setItem("dn-online", "1"); } else { localStorage.removeItem("dn-nolocal"); localStorage.setItem("dn-mi", v); } sessionStorage.setItem("dn-keep", "1"); } catch (e) {}
   try { if (engine) engine.unload(); } catch (e) {}
   save(); location.reload();
 };
@@ -788,6 +808,12 @@ $("start").style.display = "none"; startApp();
 setTimeout(() => { if (document.getElementById("setup")) st.textContent += " (Tarda más de lo normal. Si no avanza, cierra la app y ábrela otra vez.)"; }, 25000);
 window.addEventListener("error", e => noteErr(e.error || e.message));
 q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 140) + "px"; });
+(async () => { try {
+  const r = await fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" });
+  const m = (await r.text()).match(/const VERSION = "([^"]+)"/);
+  const cur = new URLSearchParams(location.search).get("v");
+  if (m && m[1] !== VERSION && cur !== m[1]) location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]));
+} catch (e) {} })();
 </script>
 </body>
 </html>
